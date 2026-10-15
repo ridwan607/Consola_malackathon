@@ -65,14 +65,18 @@ def ejecutar(lectura: ConnectionPool, app: ConnectionPool, *, usuario: str, rol:
         except Exception as exc:  # una regla rota no debe tumbar las demás
             resultado[regla.rule_id] = f"error: {type(exc).__name__}"
             continue
-        nuevas = 0
+        nuevas = fallidas = 0
         for f in filas:
-            ids = f.get("event_ids") or []
-            creada = alertas.crear(
-                app, autor=usuario, rol=rol, regla=regla.rule_id, titulo=regla.title,
-                severidad=regla.severity, tecnica=regla.technique, ts_evento=f.get("ts"),
-                host=f.get("host"), user_name=f.get("user_name"), src_ip=f.get("src_ip"),
-                detalle=f.get("detail"), event_ids=ids)
+            try:
+                creada = alertas.crear(
+                    app, autor=usuario, rol=rol, regla=regla.rule_id, titulo=regla.title,
+                    severidad=regla.severity, tecnica=regla.technique, ts_evento=f.get("ts"),
+                    host=f.get("host"), user_name=f.get("user_name"), src_ip=f.get("src_ip"),
+                    detalle=f.get("detail"), event_ids=f.get("event_ids") or [])
+            except Exception:  # una fila mala no debe perder las demás
+                fallidas += 1
+                continue
             nuevas += creada is not None
-        resultado[regla.rule_id] = nuevas
+        resultado[regla.rule_id] = (nuevas if not fallidas
+                                    else f"{nuevas} (filas con error: {fallidas})")
     return resultado
