@@ -1,0 +1,66 @@
+# Uso:
+#   docker compose up -d --build                              consola en 127.0.0.1:8501 (BD externa)
+#   docker compose --profile dev up -d --build                ademas, Postgres de desarrollo
+#   docker compose --profile tunel up -d                      ademas, tunel con nombre (TUNNEL_TOKEN)
+#   docker compose --profile tunel-rapido up -d               ademas, tunel rapido (URL aleatoria)
+# Todos los secretos llegan por .env (no se sube al repositorio).
+
+services:
+  consola:
+    build: .
+    env_file: .env
+    ports:
+      # Solo local: el acceso desde fuera se hace por el tunel.
+      - "127.0.0.1:8501:8501"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  db-dev:
+    profiles: [dev]
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gsec
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CONSOLA_LECTURA_PASS: ${CONSOLA_LECTURA_PASS}
+      CONSOLA_APP_PASS: ${CONSOLA_APP_PASS}
+    volumes:
+      - ./dev/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+      - ./sql/01_consola_app.sql:/docker-entrypoint-initdb.d/01_consola_app.sql:ro
+      - ./dev/02_seed_dev.sql:/docker-entrypoint-initdb.d/02_seed_dev.sql:ro
+      - pgdata-dev:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gsec"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  tunel:
+    profiles: [tunel]
+    image: cloudflare/cloudflared:2025.8.1
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - consola
+    restart: unless-stopped
+
+  tunel-rapido:
+    profiles: [tunel-rapido]
+    image: cloudflare/cloudflared:2025.8.1
+    command: tunnel --no-autoupdate --url http://consola:8501
+    depends_on:
+      - consola
+    restart: unless-stopped
+
+volumes:
+  pgdata-dev:
