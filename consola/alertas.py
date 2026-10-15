@@ -87,22 +87,28 @@ def cambiar_estado(pool: ConnectionPool, *, usuario: str, rol: str, alerta_id: i
                    nuevo: str) -> None:
     if nuevo not in permisos.ESTADOS:
         raise ValueError("Estado no válido")
+    permitido = False
     with pool.connection() as conn, conn.transaction():
         fila = conn.execute("SELECT estado, asignada_a FROM consola_app.alertas "
                             "WHERE id = %s FOR UPDATE", (alerta_id,)).fetchone()
         if fila is None:
             raise Denegado("La alerta no existe")
-        if not permisos.puede_cambiar_estado(rol, usuario, fila["asignada_a"],
-                                             fila["estado"], nuevo):
-            _auditar(conn, usuario, "denegado_estado", alerta_id, f"{fila['estado']}->{nuevo}")
-            raise Denegado("No puedes hacer ese cambio de estado en esta alerta")
-        # Un analista que coge una alerta nueva se la queda asignada.
-        asignada = fila["asignada_a"]
-        if rol == "analista" and nuevo == "en_investigacion" and asignada is None:
-            asignada = usuario
-        conn.execute("UPDATE consola_app.alertas SET estado = %s, asignada_a = %s, "
-                     "actualizada = now() WHERE id = %s", (nuevo, asignada, alerta_id))
-        _auditar(conn, usuario, "estado", alerta_id, f"{fila['estado']}->{nuevo}")
+        cambio = f"{fila['estado']}->{nuevo}"
+        if permisos.puede_cambiar_estado(rol, usuario, fila["asignada_a"], fila["estado"], nuevo):
+            permitido = True
+            # Un analista que coge una alerta nueva se la queda asignada.
+            asignada = fila["asignada_a"]
+            if rol == "analista" and nuevo == "en_investigacion" and asignada is None:
+                asignada = usuario
+            conn.execute("UPDATE consola_app.alertas SET estado = %s, asignada_a = %s, "
+                         "actualizada = now() WHERE id = %s", (nuevo, asignada, alerta_id))
+            _auditar(conn, usuario, "estado", alerta_id, cambio)
+        else:
+            # Se audita dentro de la transacción y se deniega DESPUÉS del commit, para que el
+            # registro del intento no se pierda con un rollback.
+            _auditar(conn, usuario, "denegado_estado", alerta_id, cambio)
+    if not permitido:
+        raise Denegado("No puedes hacer ese cambio de estado en esta alerta")
 
 
 def asignar(pool: ConnectionPool, *, usuario: str, rol: str, alerta_id: int,
@@ -124,12 +130,17 @@ def anotar(pool: ConnectionPool, *, usuario: str, rol: str, alerta_id: int, text
     with pool.connection() as conn, conn.transaction():
         fila = conn.execute("SELECT estado, asignada_a FROM consola_app.alertas "
                             "WHERE id = %s FOR UPDATE", (alerta_id,)).fetchone()
-        if fila is None or not permisos.puede_anotar(rol, usuario, fila["asignada_a"],
-                                                     fila["estado"]):
-            raise Denegado("No puedes añadir notas a esta alerta")
-        conn.execute("INSERT INTO consola_app.notas (alerta_id, autor, texto) "
-                     "VALUES (%s, %s, %s)", (alerta_id, usuario, texto))
-        _auditar(conn, usuario, "nota", alerta_id, None)
+        if fila is None:
+            raise Denegado("La alerta no existe")
+        permitido = permisos.puede_anotar(rol, usuario, fila["asignada_a"], fila["estado"])
+        if permitido:
+            conn.execute("INSERT INTO consola_app.notas (alerta_id, autor, texto) "
+                         "VALUES (%s, %s, %s)", (alerta_id, usuario, texto))
+            _auditar(conn, usuario, "nota", alerta_id, None)
+        else:
+            _auditar(conn, usuario, "denegado_nota", alerta_id, None)
+    if not permitido:
+        raise Denegado("No puedes añadir notas a esta alerta")
 
 
 def usuarios(pool: ConnectionPool) -> list[str]:
