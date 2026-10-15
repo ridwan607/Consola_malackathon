@@ -36,18 +36,20 @@ def where_eventos(f: FiltroEventos) -> tuple[str, list]:
         raise ValueError("El final del rango debe ser posterior al inicio")
     condiciones = ["ts >= %s", "ts < %s"]
     params: list = [f.desde, f.hasta]
-    if f.usuario:
+    usuario, equipo, ip, texto = (v.strip() if v else "" for v in
+                                  (f.usuario, f.equipo, f.ip, f.texto))
+    if usuario:
         condiciones.append("user_name = %s")
-        params.append(f.usuario.strip())
-    if f.equipo:
+        params.append(usuario)
+    if equipo:
         condiciones.append("host = %s")
-        params.append(f.equipo.strip())
-    if f.ip:
+        params.append(equipo)
+    if ip:
         condiciones.append("(src_ip = %s OR dst_ip = %s)")
-        params += [f.ip.strip(), f.ip.strip()]
-    if f.texto:
+        params += [ip, ip]
+    if texto:
         condiciones.append("(detalle ILIKE %s OR domain_name ILIKE %s)")
-        patron = patron_like(f.texto.strip())
+        patron = patron_like(texto)
         params += [patron, patron]
     if f.fuentes:
         desconocidas = set(f.fuentes) - set(FUENTES)

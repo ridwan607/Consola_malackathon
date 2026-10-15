@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 from psycopg_pool import ConnectionPool
@@ -49,7 +49,7 @@ def bloqueado(bloqueado_hasta: datetime | None, ahora: datetime) -> bool:
 def iniciar_sesion(pool: ConnectionPool, usuario: str, password: str) -> str | None:
     """Devuelve el rol si las credenciales son válidas; None en cualquier otro caso."""
     usuario = usuario.strip().lower()
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
     with pool.connection() as conn, conn.transaction():
         fila = conn.execute(
             "SELECT rol, hash, intentos, bloqueado_hasta, activo FROM consola_app.usuarios "

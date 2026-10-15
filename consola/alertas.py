@@ -158,4 +158,5 @@ def conteo_tecnicas(pool: ConnectionPool, incluir_cerradas: bool) -> list[dict]:
 def _auditar(conn, usuario: str, accion: str, alerta_id, detalle) -> None:
     conn.execute("INSERT INTO consola_app.auditoria (usuario, accion, objeto, detalle) "
                  "VALUES (%s, %s, %s, %s)",
-                 (usuario, accion, f"alerta:{alerta_id}", None if detalle is None else str(detalle)))
+                 (usuario, accion, f"alerta:{alerta_id}",
+                  None if detalle is None else str(detalle)))
