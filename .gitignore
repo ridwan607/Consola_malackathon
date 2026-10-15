@@ -1,0 +1,28 @@
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.streamlit/secrets.toml
+
+# Datos del reto: NUNCA en el repositorio
+output/
+*.csv.gz
+*.jsonl.gz
+*.tar.gz
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.db
+*.sqlite
+
+# Entorno
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db

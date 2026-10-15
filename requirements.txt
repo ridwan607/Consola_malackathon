@@ -1,0 +1,8 @@
+# Dependencias de ejecución (versiones fijadas; pip-audit las revisa en la CI)
+streamlit==1.66.0
+plotly==7.1.0
+pandas==3.0.6
+networkx==3.7
+psycopg[binary]==3.3.6
+psycopg-pool==3.3.3
+bcrypt==5.0.0
