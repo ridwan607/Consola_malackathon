@@ -27,7 +27,7 @@ las alertas, sobre la base de datos PostgreSQL construida en el reto 1.
 Proyecto desarrollado en equipo durante el IV Malackathon por estudiantes de la ETSI Informática
 de la Universidad de Málaga:
 
-- [ridwan607](https://github.com/ridwan607): consola web (este repositorio)
+- [ridwan607](https://github.com/ridwan607)
 - [jruiz-ag](https://github.com/jruiz-ag)
 - [davidDDSdigital](https://github.com/davidDDSdigital)
 - [adrigr254](https://github.com/adrigr254)
