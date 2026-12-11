@@ -1,8 +1,46 @@
-# Consola de analista · «Incidente en el GSEC»
+# Consola de analista SOC · «Incidente en el GSEC»
 
-Consola web del **reto 2** del IV Malackathon (reto de Google «Incidente en el GSEC»).
-Sirve para explorar la telemetría del incidente y gestionar el triaje sobre la base de datos
-PostgreSQL del reto 1.
+**Consola web de *threat hunting* y triaje de alertas para responder a un incidente de
+ciberseguridad, desarrollada en el IV Malackathon (Universidad de Málaga, octubre de 2026)
+para el reto de Google «Incidente en el Google Safety Engineering Center».**
+
+[![CI](https://github.com/ridwan607/Consola_malackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/ridwan607/Consola_malackathon/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python_3.13-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare_Tunnel-F38020?logo=cloudflare&logoColor=white)
+
+---
+
+## Contexto
+
+El centro de Google sufre un incidente crítico con sospecha de exfiltración y sabotaje, y el
+equipo actúa como **SOC de emergencia** sobre 30 días de telemetría sintética (firewall, VPN,
+proxy, DNS, correo, EDR, eventos de Windows, auditoría de base de datos, sandbox y control de
+accesos). Esta consola es la herramienta web del **reto 2**: permite a los analistas explorar
+millones de eventos, detectar anomalías, seguir el movimiento lateral del atacante y gestionar
+las alertas, sobre la base de datos PostgreSQL construida en el reto 1.
+
+## Lo más destacable
+
+- 🔎 **Investigación:** línea temporal con filtros sobre todas las fuentes, detección de anomalías
+  con *z-score* robusto, grafo de movimiento lateral con rutas encadenadas en el tiempo (CTE
+  recursiva en SQL) y mapa de calor MITRE ATT&CK.
+- 🚨 **Triaje de alertas:** flujo *nueva → en investigación → cerrada*, asignación, notas de caso
+  que no se pueden editar (cadena de custodia) y reglas de detección escritas en SQL.
+- 🔐 **Seguridad desde el diseño** ([modelo de amenazas STRIDE](STRIDE.md)):
+  - Consultas siempre parametrizadas y rol de base de datos de solo lectura.
+  - Permisos comprobados en el servidor sobre cada alerta (sin *IDOR*).
+  - bcrypt con bloqueo por intentos fallidos y auditoría de todas las acciones.
+  - Los logs se tratan como entrada hostil: protección frente a XSS, inyección de fórmulas en
+    CSV, caracteres bidi y *prompt injection*.
+  - Contenedor sin root y de solo lectura, publicado solo a través de un túnel HTTPS.
+- ✅ **Calidad:** CI en cada push con lint, análisis estático de seguridad (bandit), auditoría de
+  dependencias (pip-audit), tests unitarios y de integración contra una PostgreSQL efímera
+  cargada con datos maliciosos, y build de la imagen Docker.
+
+## Resumen técnico
 
 - **Stack:** Python 3.13 · Streamlit 1.66 · Plotly · pandas · networkx · psycopg 3 · PostgreSQL 17
 - **Roles:** `analista` y `responsable`
