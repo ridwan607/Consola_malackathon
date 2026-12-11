@@ -22,6 +22,16 @@ accesos). Esta consola es la herramienta web del **reto 2**: permite a los anali
 millones de eventos, detectar anomalías, seguir el movimiento lateral del atacante y gestionar
 las alertas, sobre la base de datos PostgreSQL construida en el reto 1.
 
+## Equipo
+
+Proyecto desarrollado en equipo durante el IV Malackathon por estudiantes de la ETSI Informática
+de la Universidad de Málaga:
+
+- [ridwan607](https://github.com/ridwan607): consola web (este repositorio)
+- [jruiz-ag](https://github.com/jruiz-ag)
+- [davidDDSdigital](https://github.com/davidDDSdigital)
+- [adrigr254](https://github.com/adrigr254)
+
 ## Lo más destacable
 
 - 🔎 **Investigación:** línea temporal con filtros sobre todas las fuentes, detección de anomalías
